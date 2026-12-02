@@ -1,5 +1,6 @@
 from app.config.settings import Settings, get_settings
 from app.services.ai.base import AIService
+from app.services.ai.providers.anthropic_service import AnthropicService
 from app.services.ai.providers.azure_openai_service import AzureOpenAIService
 from app.services.ai.providers.gemini_service import GeminiService
 from app.services.ai.providers.openai_service import OpenAIService
@@ -10,6 +11,15 @@ def build_ai_service(settings: Settings) -> AIService:
         if not settings.gemini_api_key:
             raise RuntimeError("GEMINI_API_KEY must be set when AI_PROVIDER=gemini.")
         return GeminiService(api_key=settings.gemini_api_key, model=settings.gemini_model)
+
+    if settings.ai_provider == "anthropic":
+        if not settings.anthropic_api_key:
+            raise RuntimeError("ANTHROPIC_API_KEY must be set when AI_PROVIDER=anthropic.")
+        return AnthropicService(
+            api_key=settings.anthropic_api_key,
+            model=settings.anthropic_model,
+            effort=settings.anthropic_effort,
+        )
 
     if settings.ai_provider == "azure_openai":
         if not (
@@ -35,7 +45,7 @@ def build_ai_service(settings: Settings) -> AIService:
 
 def get_ai_service() -> AIService:
     # Deliberately NOT @lru_cache'd. Every provider's async client (GeminiService,
-    # OpenAIService, AzureOpenAIService) wraps an httpx.AsyncClient whose
+    # AnthropicService, OpenAIService, AzureOpenAIService) wraps an httpx.AsyncClient whose
     # connections get bound to whichever asyncio event loop was active when they
     # were opened. JobService's _classify/_extract each call asyncio.run() --
     # creating and closing a fresh event loop per call -- so a *cached*,

@@ -3,6 +3,7 @@ import pytest
 from app.config.settings import Settings
 from app.services.ai.base import AIService
 from app.services.ai.factory import build_ai_service
+from app.services.ai.providers.anthropic_service import AnthropicService
 from app.services.ai.providers.azure_openai_service import AzureOpenAIService
 from app.services.ai.providers.openai_service import OpenAIService
 
@@ -51,5 +52,20 @@ def test_factory_raises_when_openai_key_missing() -> None:
 
 def test_factory_raises_when_azure_config_incomplete() -> None:
     settings = _settings(ai_provider="azure_openai", azure_openai_api_key="test-key")
+    with pytest.raises(RuntimeError):
+        build_ai_service(settings)
+
+
+def test_anthropic_provider_conforms_to_interface() -> None:
+    assert issubclass(AnthropicService, AIService)
+
+
+def test_factory_builds_anthropic_service_when_selected() -> None:
+    settings = _settings(ai_provider="anthropic", anthropic_api_key="test-key")
+    assert isinstance(build_ai_service(settings), AnthropicService)
+
+
+def test_factory_raises_when_anthropic_key_missing() -> None:
+    settings = _settings(ai_provider="anthropic", anthropic_api_key=None)
     with pytest.raises(RuntimeError):
         build_ai_service(settings)

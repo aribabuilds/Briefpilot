@@ -144,8 +144,9 @@ providers with one env var, no code changes:
 
 | Variable | Used when |
 |----------|-----------|
-| `AI_PROVIDER` | `gemini` (default — free tier), `openai`, or `azure_openai` |
+| `AI_PROVIDER` | `gemini` (default — free tier), `anthropic`, `openai`, or `azure_openai` |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | `AI_PROVIDER=gemini` — free key, no billing account: <https://aistudio.google.com/apikey> |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_EFFORT` | `AI_PROVIDER=anthropic` (paid — opt-in only; defaults `claude-sonnet-5-5`, effort `medium`) — [ADR-0011](docs/adr/0011-anthropic-claude-as-opt-in-paid-provider.md) |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | `AI_PROVIDER=openai` (paid — opt-in only, per the zero-cost mandate) |
 | `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_VERSION` | `AI_PROVIDER=azure_openai` (paid — opt-in only) |
 

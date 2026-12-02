@@ -79,7 +79,7 @@ class Settings(BaseSettings):
     # Default is the free-tier provider (CLAUDE.md §3: no paid API calls by
     # default). OpenAI/Azure remain available as an explicit opt-in — see
     # docs/adr/0003-free-tier-llm-default-and-aiservice-naming.md.
-    ai_provider: Literal["gemini", "openai", "azure_openai"] = "gemini"
+    ai_provider: Literal["gemini", "anthropic", "openai", "azure_openai"] = "gemini"
     gemini_api_key: str | None = None
     # 2.0-flash AND 2.5-flash were both retired by Google for new API keys
     # (confirmed via live 404s against this project's key, 2026-08-13) --
@@ -91,6 +91,10 @@ class Settings(BaseSettings):
     # Google's side -- this is the second time that distinction has mattered
     # in one debugging session.
     gemini_model: str = "gemini-3.5-flash"
+    # Anthropic is a PAID provider: opt-in only, like OpenAI/Azure (ADR-0011).
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_effort: Literal["low", "medium", "high"] = "medium"
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o-mini"
     azure_openai_api_key: str | None = None
