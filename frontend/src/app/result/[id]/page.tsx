@@ -24,7 +24,7 @@ import {
   reviewSummary,
   taskGateReason,
 } from "@/lib/review";
-import { getJob } from "@/services/api";
+import { getJob, reviewJob } from "@/services/api";
 import type { Job, ReviewDecision, ReviewField } from "@/types/job";
 
 const POLL_INTERVAL_MS = 1200;
@@ -166,8 +166,10 @@ function renderState(state: ViewState) {
 // inside it would violate the rules of hooks.
 function DoneView({ job }: { job: Job }) {
   const [selectedKey, setSelectedKey] = useState<ReviewField | null>(null);
-  const [decisions, setDecisions] = useState<ReviewDecision[]>(job.review_decisions ?? []);
+  const [decisions, setDecisions] = useState<ReviewDecision[]>(job.review_decisions);
   const [tasksAdded, setTasksAdded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const { result } = job;
   const extraction = result?.extraction ?? null;
   const selectedField = selectedKey && extraction ? extraction[selectedKey] : null;
@@ -181,39 +183,27 @@ function DoneView({ job }: { job: Job }) {
   const reviewed = extraction ? reviewedExtraction(extraction, decisions) : null;
   const deadlineCorrected = current.deadline?.action === "corrected";
 
-  // Part B: decisions are recorded in page state. Same shape as the backend
-  // log entry, with the original value and confidence copied from the
-  // system's extraction, never from what the reviewer typed.
+  // Each decision is saved by the backend, which copies the original value
+  // and confidence from the extraction itself. The page shows the log the
+  // server returns, never an optimistic copy of its own.
   const decide = useCallback(
-    (request: ReviewRequest) => {
-      if (!extraction) return;
-      const original = extraction[request.field];
-      setDecisions((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          created_at: new Date().toISOString(),
-          field: request.field,
-          action: request.action,
-          original_value: original.value as string | string[] | null,
-          original_confidence: original.confidence,
-          final_value:
-            request.action === "corrected"
-              ? request.final_value
-              : request.action === "confirmed"
-                ? Array.isArray(original.value)
-                  ? original.value.join(", ")
-                  : (original.value as string | null)
-                : null,
-          note:
-            request.action === "corrected" || request.action === "asked_sender"
-              ? request.note
-              : null,
-          undoes: request.action === "undone" ? request.undoes : null,
-        },
-      ]);
+    async (request: ReviewRequest): Promise<boolean> => {
+      setSaving(true);
+      setReviewError(null);
+      try {
+        const updated = await reviewJob(job.id, request);
+        setDecisions(updated.review_decisions);
+        return true;
+      } catch (error) {
+        setReviewError(
+          error instanceof Error ? error.message : "Could not save the decision. Try again.",
+        );
+        return false;
+      } finally {
+        setSaving(false);
+      }
     },
-    [extraction],
+    [job.id],
   );
 
   return (
@@ -280,7 +270,10 @@ function DoneView({ job }: { job: Job }) {
               <ExtractionSummary
                 extraction={extraction}
                 selectedKey={selectedKey}
-                onSelect={setSelectedKey}
+                onSelect={(key) => {
+                  setReviewError(null);
+                  setSelectedKey(key);
+                }}
                 decisions={decisions}
               />
             )}
@@ -290,6 +283,8 @@ function DoneView({ job }: { job: Job }) {
                 fieldKey={selectedKey}
                 field={extraction[selectedKey]}
                 decision={current[selectedKey] ?? null}
+                busy={saving}
+                error={reviewError}
                 onDecide={decide}
               />
             )}

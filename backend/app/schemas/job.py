@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from app.schemas.classification import DocumentType
 from app.schemas.explanation import ExplanationResult
 from app.schemas.extraction import LetterExtraction
+from app.schemas.review import ReviewDecision
 
 
 class JobStatus(StrEnum):
@@ -47,6 +48,9 @@ class Job(BaseModel):
     created_at: datetime
     result: JobResult | None = None
     error: str | None = None  # set when status is FAILED
+    # Additive (ADR-0012): the append-only review log. Stored on the job so
+    # delete and the 24h purge remove it together with the document.
+    review_decisions: list[ReviewDecision] = []
 
 
 class JobCreatedResponse(BaseModel):

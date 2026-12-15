@@ -21,6 +21,7 @@ from app.schemas.explanation import ExplanationResult
 from app.schemas.extraction import ExtractedField, LetterExtraction
 from app.schemas.job import Job, JobResult, JobStatus
 from app.schemas.ocr import OcrDocument
+from app.schemas.review import ReviewRequest
 from app.services.advice_linter import find_advice_phrases
 from app.services.ai import get_ai_service
 from app.services.document_pipeline import build_document
@@ -28,6 +29,7 @@ from app.services.ocr import TesseractOcrService
 from app.services.quality import assess_quality
 from app.services.readability import assess_readability
 from app.services.retention import purge_expired
+from app.services.review import apply_review
 from app.services.source_span_linking import link_source_spans
 from app.services.validators import validate_extraction
 
@@ -117,6 +119,26 @@ class JobService:
         if self._document_store is not None:
             self._document_store.delete(job_id)
         return existed
+
+    def review(self, job_id: str, request: ReviewRequest) -> Job | None:
+        """Appends one reviewer decision (ADR-0012). Returns the updated job,
+        None if the job does not exist, or raises ReviewError. The rules run
+        inside the repository's atomic modify, so two quick clicks cannot
+        both pass the "no decision in force yet" check."""
+        updated = self._repository.modify(
+            job_id,
+            lambda job: apply_review(job, request, decision_id=uuid4().hex, now=datetime.now(UTC)),
+        )
+        if updated is not None:
+            # Field and action only: notes and values are the user's letter
+            # data and never go to the logs.
+            logger.info(
+                "review_decision_recorded",
+                job_id=job_id,
+                field=request.field,
+                action=str(request.action),
+            )
+        return updated
 
     def purge_expired(self, *, now: datetime, max_age: timedelta) -> list[str]:
         """24h auto-purge (M22). Thin wrapper so the background sweep task in

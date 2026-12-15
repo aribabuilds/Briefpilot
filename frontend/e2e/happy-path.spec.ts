@@ -18,6 +18,7 @@ const PROCESSING_JOB = {
   created_at: "2026-01-01T00:00:00Z",
   result: null,
   error: null,
+  review_decisions: [],
 };
 
 const DONE_JOB = {
@@ -26,6 +27,7 @@ const DONE_JOB = {
   filename: "letter.png",
   created_at: "2026-01-01T00:00:00Z",
   error: null,
+  review_decisions: [],
   result: {
     filename: "letter.png",
     page_count: 1,

@@ -1,5 +1,6 @@
 import type { HealthStatus } from "@/types/health";
 import type { Job, JobCreatedResponse } from "@/types/job";
+import type { ReviewRequest } from "@/components/ReviewPanel";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const JOBS_URL = `${API_BASE}/api/v1/jobs`;
@@ -18,8 +19,9 @@ export class ApiError extends Error {
 
 async function detail(response: Response, fallback: string): Promise<string> {
   try {
-    const body = (await response.json()) as { detail?: string };
-    return body.detail ?? fallback;
+    const body = (await response.json()) as { detail?: unknown };
+    // FastAPI's own request validation answers 422 with a list, not a string.
+    return typeof body.detail === "string" ? body.detail : fallback;
   } catch {
     return fallback;
   }
@@ -52,6 +54,20 @@ export async function deleteJob(id: string): Promise<void> {
   if (!response.ok) {
     throw new ApiError(await detail(response, "Could not delete document."), response.status);
   }
+}
+
+// Reviewer decision (ADR-0012). Resolves with the whole updated job, so the
+// page renders the review log exactly as the server stored it.
+export async function reviewJob(id: string, request: ReviewRequest): Promise<Job> {
+  const response = await fetch(`${JOBS_URL}/${id}/review`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  if (!response.ok) {
+    throw new ApiError(await detail(response, "Could not save the decision."), response.status);
+  }
+  return (await response.json()) as Job;
 }
 
 export async function getHealth(): Promise<HealthStatus> {

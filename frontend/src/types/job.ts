@@ -113,7 +113,7 @@ export interface Job {
   result: JobResult | null;
   error: string | null;
   // Reviewer decisions (append-only). Deleted together with the job.
-  review_decisions?: ReviewDecision[];
+  review_decisions: ReviewDecision[];
 }
 
 export interface JobCreatedResponse {

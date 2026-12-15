@@ -28,7 +28,9 @@ interface ReviewPanelProps {
   decision: ReviewDecision | null;
   busy?: boolean;
   error?: string | null;
-  onDecide: (request: ReviewRequest) => void;
+  // Resolves true once the decision is saved. On false the form keeps what
+  // the reviewer typed, so a failed save never loses their note.
+  onDecide: (request: ReviewRequest) => Promise<boolean>;
 }
 
 type Mode = "idle" | "correct" | "ask";
@@ -55,9 +57,8 @@ export function ReviewPanel({
     setNote("");
   }
 
-  function submit(request: ReviewRequest) {
-    onDecide(request);
-    reset();
+  async function submit(request: ReviewRequest) {
+    if (await onDecide(request)) reset();
   }
 
   const trimmedNote = note.trim();

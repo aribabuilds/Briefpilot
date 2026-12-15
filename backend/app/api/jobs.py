@@ -6,9 +6,11 @@ from fastapi.responses import Response
 
 from app.config.settings import Settings, get_settings
 from app.schemas.job import Job, JobCreatedResponse
+from app.schemas.review import ReviewRequest
 from app.services.ingestion import IngestionError, rasterize
 from app.services.job_service import JobService, get_job_service
 from app.services.rate_limiter import RateLimiter, get_upload_rate_limiter
+from app.services.review import ReviewConflictError, ReviewInvalidError
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -146,6 +148,32 @@ async def delete_job(
             detail="Job not found.",
         )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{job_id}/review",
+    response_model=Job,
+    dependencies=[Depends(enforce_rate_limit)],
+)
+async def review_job(
+    job_id: str,
+    request: ReviewRequest,
+    service: ServiceDep,
+) -> Job:
+    """Records one reviewer decision (ADR-0012): confirm, correct, ask the
+    sender, or undo. Returns the whole job so the client renders the log
+    exactly as stored, never its own optimistic copy."""
+    try:
+        job = service.review(job_id, request)
+    except ReviewConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    except ReviewInvalidError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found.")
+    return job
 
 
 @router.get(
