@@ -67,8 +67,8 @@ export function DocumentViewer({
           role="status"
           className="sticky top-4 z-10 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 shadow-sm dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
         >
-          This value could not be matched back to a specific spot in the scan — please verify it
-          manually against the original.
+          This value could not be matched back to a specific spot in the scan. Please check it
+          against the original.
         </p>
       )}
       <div className="flex flex-col gap-3">

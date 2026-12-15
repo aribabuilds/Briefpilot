@@ -6,7 +6,7 @@
 export const GLOSSARY: Record<string, string> = {
   // -- General / cross-cutting bureaucratic terms --
   Bescheid: "An official written decision or notice from a government office.",
-  Frist: "A deadline — a date by which you must respond or act.",
+  Frist: "A deadline: a date by which you must respond or act.",
   Widerspruch: "A formal written objection to a decision, filed within a set deadline.",
   Einspruch: "A formal objection, most often used for tax or fine decisions.",
   Vollmacht: "A document that authorizes someone else to act or make decisions on your behalf.",
@@ -17,7 +17,7 @@ export const GLOSSARY: Record<string, string> = {
   Mahnung: "A formal payment reminder, often the step before further collection action.",
   Vollstreckung: "Forced legal collection of a debt, e.g. via a bailiff.",
   Amtsgericht: "A local court that handles everyday legal matters.",
-  Aktenzeichen: "A case or file reference number — quote it in any reply.",
+  Aktenzeichen: "A case or file reference number. Quote it in any reply.",
   "Zuständige Behörde": "The specific office responsible for handling your case.",
 
   // -- Finanzamt (tax office) --
@@ -36,7 +36,7 @@ export const GLOSSARY: Record<string, string> = {
   Aufenthaltstitel: "The general legal term for permission to reside in Germany.",
   Aufenthaltserlaubnis: "A temporary residence permit, usually tied to a specific purpose.",
   Niederlassungserlaubnis: "A permanent, unlimited settlement permit.",
-  Duldung: "A temporary suspension of deportation — not a residence permit.",
+  Duldung: "A temporary suspension of deportation, not a residence permit.",
   Fiktionsbescheinigung:
     "A certificate confirming your permit is still valid while a renewal is processed.",
   Aufenthaltsgestattung:
@@ -52,7 +52,7 @@ export const GLOSSARY: Record<string, string> = {
   Selbstbeteiligung:
     "The portion of a cost you must pay yourself before insurance covers the rest.",
   Krankengeld:
-    "Sick pay — an income replacement paid by your health insurer during long-term illness.",
+    "Sick pay: an income replacement paid by your health insurer during long-term illness.",
   Pflegeversicherung: "Mandatory long-term care insurance, paired with health insurance.",
   Versicherungspflicht: "The legal requirement to have health insurance in Germany.",
 
@@ -61,7 +61,7 @@ export const GLOSSARY: Record<string, string> = {
   "Punkte in Flensburg": "Penalty points recorded on a national driving register.",
   Fahrverbot: "A temporary ban from driving, separate from losing your license entirely.",
   Führerscheinentzug: "Permanent or long-term revocation of your driving license.",
-  Owi: "Short for Ordnungswidrigkeit — a minor offense punished with a fine, not a criminal charge.",
+  Owi: "Short for Ordnungswidrigkeit: a minor offense punished with a fine, not a criminal charge.",
 
   // -- Rundfunkbeitrag (broadcasting fee) --
   Rundfunkbeitrag: "The mandatory household fee that funds German public broadcasting.",

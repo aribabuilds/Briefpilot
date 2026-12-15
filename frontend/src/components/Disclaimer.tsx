@@ -10,7 +10,7 @@ export function Disclaimer() {
       role="note"
       className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
     >
-      BriefPilot explains what this letter says — it does not give legal advice. For decisions with
+      BriefPilot explains what this letter says. It does not give legal advice. For decisions with
       real consequences, confirm with the sender or a qualified advisor.
     </p>
   );

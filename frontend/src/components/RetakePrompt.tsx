@@ -4,7 +4,7 @@ interface RetakePromptProps {
 }
 
 const TIPS = [
-  "Lay the letter flat and fill the frame — avoid folds or curled corners.",
+  "Lay the letter flat and fill the frame. Avoid folds or curled corners.",
   "Use bright, even light. Avoid shadows across the text and glare from flash.",
   "Hold the camera directly above the page, not at an angle.",
   "Make sure the camera is focused before taking the photo.",

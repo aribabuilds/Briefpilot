@@ -127,6 +127,8 @@ test("tasks stay locked until every uncertain value has a decision", async ({ pa
   await expect(bar).toHaveText("4 values found. 2 traced to the scan. 2 need a person.");
   await expect(page.getByRole("button", { name: "Add to my tasks" })).toBeDisabled();
   await expect(page.getByText("2 values still need a person.")).toBeVisible();
+  // The recording label is off unless NEXT_PUBLIC_DEMO_LABEL=1 was set at build.
+  await expect(page.getByTestId("demo-label")).toHaveCount(0);
 
   await expect(page.locator('[data-field="sender"] [data-status]')).toHaveText("Traced");
   await expect(page.locator('[data-field="amount"] [data-status]')).toHaveText("Unverified");

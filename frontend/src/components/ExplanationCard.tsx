@@ -19,14 +19,14 @@ export function ExplanationCard({ explanation }: ExplanationCardProps) {
       </p>
       {readabilityFlagged && (
         <p className="text-xs text-amber-600 dark:text-amber-400">
-          This explanation is longer or more complex than intended ({explanation.word_count} words)
-          — the text above is shown as generated, not shortened or simplified further.
+          This explanation is longer or more complex than intended ({explanation.word_count} words).
+          The text above is shown as generated, not shortened or simplified further.
         </p>
       )}
       {hasAdvicePhrases && (
         <p role="alert" className="text-xs text-red-600 dark:text-red-400">
           ⚠ This explanation may contain advice-like language. Treat it as a description of the
-          letter, not instructions — always confirm with the sender or a qualified advisor.
+          letter, not instructions. Always confirm with the sender or a qualified advisor.
         </p>
       )}
     </div>

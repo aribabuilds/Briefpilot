@@ -27,6 +27,10 @@ import {
 import { getJob, reviewJob } from "@/services/api";
 import type { Job, ReviewDecision, ReviewField } from "@/types/job";
 
+// Recording label for demos on fictional letters. Off unless the build sets
+// NEXT_PUBLIC_DEMO_LABEL=1 (Next.js inlines it at build time).
+const SHOW_DEMO_LABEL = process.env.NEXT_PUBLIC_DEMO_LABEL === "1";
+
 const POLL_INTERVAL_MS = 1200;
 
 type ViewState =
@@ -85,7 +89,17 @@ export default function ResultPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white px-6 py-16 dark:bg-neutral-950">
-      <div className="w-full max-w-2xl lg:max-w-7xl">{renderState(state)}</div>
+      <div className="w-full max-w-2xl lg:max-w-7xl">
+        {SHOW_DEMO_LABEL && (
+          <p
+            data-testid="demo-label"
+            className="mb-3 inline-block rounded-full border border-neutral-200 px-2.5 py-0.5 text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400"
+          >
+            Demo · fictional data
+          </p>
+        )}
+        {renderState(state)}
+      </div>
       {hasJob && <DeleteButton jobId={id} />}
       <div className="flex flex-col items-center gap-1">
         <Link

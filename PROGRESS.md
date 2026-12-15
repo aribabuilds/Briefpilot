@@ -97,7 +97,7 @@ half of Sprint 1, not slippage.
 | B: review mode UI | done | Status chips (Traced, Check, Unverified, Flagged) derived from existing confidence, spans and validation issues; review panel with confirm, correct, ask the sender, undo; review bar; review log; tasks gated until every uncertain value has a decision. Scan on the left, review in a sticky right column, checked at 1920x1080 and 110% zoom |
 | C: review log backend | done | `POST /api/v1/jobs/{id}/review`; append-only `review_decisions` on the job; originals copied server-side; atomic `JobRepository.modify`; removed by delete and the 24h purge (ADR-0012) |
 | D: tests and docs | done | 50 new backend tests (`test_review_api.py`, `test_review_rules.py`), backend total 298; new Playwright spec `e2e/review.spec.ts` (2 tests), frontend e2e total 8; ADR-0012 |
-| E: recording | todo | Polish (no dev badge, no dashes in result-page text, optional demo label), one real upload, screenshots, `RECORDING.md` |
+| E: recording | in progress | Polish done: no dashes in result-page text, `Demo · fictional data` label behind `NEXT_PUBLIC_DEMO_LABEL=1` (off by default, asserted in e2e), production build verified with no dev badge. Still to do after the real Part A run: one upload, screenshots, `RECORDING.md` |
 
 ## Zero-cost adaptations (CLAUDE.md §3 overrides the execution plan)
 

@@ -58,7 +58,7 @@ export function ActionChecklist({
                         : "text-xs text-neutral-500 dark:text-neutral-500"
                     }
                   >
-                    {item.urgent ? "⚠ Urgent — " : ""}Due {item.deadline}
+                    {item.urgent ? "⚠ Urgent. " : ""}Due {item.deadline}
                   </span>
                 )
               )}
