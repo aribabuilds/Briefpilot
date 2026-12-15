@@ -36,16 +36,11 @@ export function ActionChecklist({
             key={index}
             className="flex items-start gap-2 rounded-lg border border-neutral-200 px-3 py-2 dark:border-neutral-800"
           >
+            {/* The box means "done". Adding to tasks never ticks it. */}
             <span
-              className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border text-[10px] ${
-                tasksAdded
-                  ? "border-emerald-500 bg-emerald-500 text-white"
-                  : "border-neutral-300 dark:border-neutral-700"
-              }`}
+              className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border border-neutral-300 dark:border-neutral-700"
               aria-hidden="true"
-            >
-              {tasksAdded ? "✓" : ""}
-            </span>
+            />
             <div className="flex flex-1 flex-col gap-0.5">
               <span className="text-sm text-neutral-800 dark:text-neutral-200">
                 <GlossaryText text={item.action} />

@@ -85,7 +85,7 @@ export default function ResultPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white px-6 py-16 dark:bg-neutral-950">
-      <div className="w-full max-w-2xl lg:max-w-4xl">{renderState(state)}</div>
+      <div className="w-full max-w-2xl lg:max-w-7xl">{renderState(state)}</div>
       {hasJob && <DeleteButton jobId={id} />}
       <div className="flex flex-col items-center gap-1">
         <Link
@@ -254,32 +254,37 @@ function DoneView({ job }: { job: Job }) {
           }
         />
       )}
-      {extraction && rows.length > 0 && (
-        <p
-          role="status"
-          data-testid="review-bar"
-          className={`rounded-lg px-3 py-2 text-sm font-medium ${
-            summary.remaining === 0
-              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
-              : "bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
-          }`}
-        >
-          {reviewBarText(summary)}
-        </p>
-      )}
-      {extraction && (
-        <ExtractionSummary
-          extraction={extraction}
-          selectedKey={selectedKey}
-          onSelect={setSelectedKey}
-          decisions={decisions}
-        />
-      )}
-      {extraction && rows.length > 0 && <ReviewLog jobId={job.id} decisions={decisions} />}
       {result && (
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          {selectedKey && extraction && (
-            <div className="lg:sticky lg:top-4 lg:order-2 lg:w-72 lg:flex-shrink-0">
+        // Review area: scan on the left, and on the right everything needed to
+        // review a value (bar, field list, panel) in one sticky column, so a
+        // reviewer can click a field, see its highlight and decide on one screen.
+        <div
+          data-testid="review-area"
+          className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-6"
+        >
+          <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:order-2 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+            {extraction && rows.length > 0 && (
+              <p
+                role="status"
+                data-testid="review-bar"
+                className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                  summary.remaining === 0
+                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+                    : "bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+                }`}
+              >
+                {reviewBarText(summary)}
+              </p>
+            )}
+            {extraction && (
+              <ExtractionSummary
+                extraction={extraction}
+                selectedKey={selectedKey}
+                onSelect={setSelectedKey}
+                decisions={decisions}
+              />
+            )}
+            {selectedKey && extraction && (
               <ReviewPanel
                 key={selectedKey}
                 fieldKey={selectedKey}
@@ -287,9 +292,9 @@ function DoneView({ job }: { job: Job }) {
                 decision={current[selectedKey] ?? null}
                 onDecide={decide}
               />
-            </div>
-          )}
-          <div className="min-w-0 flex-1 lg:order-1">
+            )}
+          </div>
+          <div className="min-w-0 lg:order-1">
             <DocumentViewer
               jobId={job.id}
               pageCount={result.page_count}
@@ -299,6 +304,7 @@ function DoneView({ job }: { job: Job }) {
           </div>
         </div>
       )}
+      {extraction && rows.length > 0 && <ReviewLog jobId={job.id} decisions={decisions} />}
       <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200">
         {result?.text || "(no text found)"}
       </pre>
