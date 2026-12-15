@@ -84,6 +84,27 @@ export interface JobResult {
   explanation: ExplanationResult | null;
 }
 
+export type ReviewField = keyof LetterExtraction;
+
+// Mirrors backend/app/schemas/review.py::ReviewAction.
+export type ReviewAction = "confirmed" | "corrected" | "asked_sender" | "undone";
+
+// Mirrors backend/app/schemas/review.py::ReviewDecision. One append-only log
+// entry: a decision is never edited or removed, an "undone" entry cancels an
+// earlier one by id. original_value/original_confidence are what the system
+// extracted, copied server-side, never typed by the reviewer.
+export interface ReviewDecision {
+  id: string;
+  created_at: string;
+  field: ReviewField;
+  action: ReviewAction;
+  original_value: string | string[] | null;
+  original_confidence: number;
+  final_value: string | null;
+  note: string | null;
+  undoes: string | null;
+}
+
 export interface Job {
   id: string;
   status: JobStatus;
@@ -91,6 +112,8 @@ export interface Job {
   created_at: string;
   result: JobResult | null;
   error: string | null;
+  // Reviewer decisions (append-only). Deleted together with the job.
+  review_decisions?: ReviewDecision[];
 }
 
 export interface JobCreatedResponse {

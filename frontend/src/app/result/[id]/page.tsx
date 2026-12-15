@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ActionChecklist } from "@/components/ActionChecklist";
 import { DeleteButton } from "@/components/DeleteButton";
@@ -11,11 +11,21 @@ import { DocumentViewer } from "@/components/DocumentViewer";
 import { ExplanationCard } from "@/components/ExplanationCard";
 import { ExtractionSummary } from "@/components/ExtractionSummary";
 import { RetakePrompt } from "@/components/RetakePrompt";
+import { ReviewLog } from "@/components/ReviewLog";
+import { ReviewPanel, type ReviewRequest } from "@/components/ReviewPanel";
 import { SummaryCard } from "@/components/SummaryCard";
 import { buildChecklist } from "@/lib/checklist";
 import { formatDocumentType } from "@/lib/documentType";
+import {
+  currentDecisions,
+  reviewBarText,
+  reviewedExtraction,
+  reviewRows,
+  reviewSummary,
+  taskGateReason,
+} from "@/lib/review";
 import { getJob } from "@/services/api";
-import type { Job, LetterExtraction } from "@/types/job";
+import type { Job, ReviewDecision, ReviewField } from "@/types/job";
 
 const POLL_INTERVAL_MS = 1200;
 
@@ -75,7 +85,7 @@ export default function ResultPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-white px-6 py-16 dark:bg-neutral-950">
-      <div className="w-full max-w-2xl">{renderState(state)}</div>
+      <div className="w-full max-w-2xl lg:max-w-4xl">{renderState(state)}</div>
       {hasJob && <DeleteButton jobId={id} />}
       <div className="flex flex-col items-center gap-1">
         <Link
@@ -155,9 +165,56 @@ function renderState(state: ViewState) {
 // helper function, not a component React tracks across renders, so a hook
 // inside it would violate the rules of hooks.
 function DoneView({ job }: { job: Job }) {
-  const [selectedKey, setSelectedKey] = useState<keyof LetterExtraction | null>(null);
+  const [selectedKey, setSelectedKey] = useState<ReviewField | null>(null);
+  const [decisions, setDecisions] = useState<ReviewDecision[]>(job.review_decisions ?? []);
+  const [tasksAdded, setTasksAdded] = useState(false);
   const { result } = job;
-  const selectedField = selectedKey && result?.extraction ? result.extraction[selectedKey] : null;
+  const extraction = result?.extraction ?? null;
+  const selectedField = selectedKey && extraction ? extraction[selectedKey] : null;
+
+  const rows = useMemo(
+    () => (extraction ? reviewRows(extraction, decisions) : []),
+    [extraction, decisions],
+  );
+  const summary = reviewSummary(rows);
+  const current = currentDecisions(decisions);
+  const reviewed = extraction ? reviewedExtraction(extraction, decisions) : null;
+  const deadlineCorrected = current.deadline?.action === "corrected";
+
+  // Part B: decisions are recorded in page state. Same shape as the backend
+  // log entry, with the original value and confidence copied from the
+  // system's extraction, never from what the reviewer typed.
+  const decide = useCallback(
+    (request: ReviewRequest) => {
+      if (!extraction) return;
+      const original = extraction[request.field];
+      setDecisions((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          created_at: new Date().toISOString(),
+          field: request.field,
+          action: request.action,
+          original_value: original.value as string | string[] | null,
+          original_confidence: original.confidence,
+          final_value:
+            request.action === "corrected"
+              ? request.final_value
+              : request.action === "confirmed"
+                ? Array.isArray(original.value)
+                  ? original.value.join(", ")
+                  : (original.value as string | null)
+                : null,
+          note:
+            request.action === "corrected" || request.action === "asked_sender"
+              ? request.note
+              : null,
+          undoes: request.action === "undone" ? request.undoes : null,
+        },
+      ]);
+    },
+    [extraction],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -180,24 +237,67 @@ function DoneView({ job }: { job: Job }) {
           {result ? Math.round(result.mean_confidence * 100) : 0}%
         </p>
       </div>
-      {result?.extraction && <SummaryCard extraction={result.extraction} />}
+      {extraction && <SummaryCard extraction={extraction} />}
       <Disclaimer />
       {result?.explanation && <ExplanationCard explanation={result.explanation} />}
-      {result?.extraction && <ActionChecklist items={buildChecklist(result.extraction)} />}
-      {result?.extraction && (
-        <ExtractionSummary
-          extraction={result.extraction}
-          selectedKey={selectedKey}
-          onSelect={setSelectedKey}
+      {reviewed && (
+        <ActionChecklist
+          items={buildChecklist(reviewed)}
+          gateReason={taskGateReason(summary)}
+          waitingForSender={summary.escalated > 0}
+          tasksAdded={tasksAdded}
+          onAddTasks={() => setTasksAdded(true)}
+          deadlineNote={
+            deadlineCorrected
+              ? `Deadline updated by reviewer: ${current.deadline?.final_value}`
+              : null
+          }
         />
       )}
-      {result && (
-        <DocumentViewer
-          jobId={job.id}
-          pageCount={result.page_count}
-          extraction={result.extraction}
-          selectedField={selectedField}
+      {extraction && rows.length > 0 && (
+        <p
+          role="status"
+          data-testid="review-bar"
+          className={`rounded-lg px-3 py-2 text-sm font-medium ${
+            summary.remaining === 0
+              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"
+              : "bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+          }`}
+        >
+          {reviewBarText(summary)}
+        </p>
+      )}
+      {extraction && (
+        <ExtractionSummary
+          extraction={extraction}
+          selectedKey={selectedKey}
+          onSelect={setSelectedKey}
+          decisions={decisions}
         />
+      )}
+      {extraction && rows.length > 0 && <ReviewLog jobId={job.id} decisions={decisions} />}
+      {result && (
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          {selectedKey && extraction && (
+            <div className="lg:sticky lg:top-4 lg:order-2 lg:w-72 lg:flex-shrink-0">
+              <ReviewPanel
+                key={selectedKey}
+                fieldKey={selectedKey}
+                field={extraction[selectedKey]}
+                decision={current[selectedKey] ?? null}
+                onDecide={decide}
+              />
+            </div>
+          )}
+          <div className="min-w-0 flex-1 lg:order-1">
+            <DocumentViewer
+              jobId={job.id}
+              pageCount={result.page_count}
+              extraction={result.extraction}
+              selectedField={selectedField}
+            />
+          </div>
+        </div>
       )}
       <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-800 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200">
         {result?.text || "(no text found)"}
