@@ -1,5 +1,6 @@
 import { GlossaryText } from "@/components/GlossaryText";
 import type { ActionItem } from "@/lib/checklist";
+import type { DueDateState } from "@/lib/review";
 
 interface ActionChecklistProps {
   items: ActionItem[];
@@ -12,8 +13,8 @@ interface ActionChecklistProps {
   waitingForSender?: boolean;
   tasksAdded?: boolean;
   onAddTasks?: () => void;
-  // Shown when the reviewer corrected the deadline the checklist uses.
-  deadlineNote?: string | null;
+  // Review state of the deadline the checklist uses (review.ts::deadlineDueState).
+  dueState?: DueDateState;
 }
 
 export function ActionChecklist({
@@ -22,14 +23,13 @@ export function ActionChecklist({
   waitingForSender = false,
   tasksAdded = false,
   onAddTasks,
-  deadlineNote = null,
+  dueState = "as_extracted",
 }: ActionChecklistProps) {
   if (items.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-2">
       <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50">What to do</h2>
-      {deadlineNote && <p className="text-xs text-blue-700 dark:text-blue-300">{deadlineNote}</p>}
       <ul className="flex flex-col gap-2">
         {items.map((item, index) => (
           <li
@@ -45,9 +45,13 @@ export function ActionChecklist({
               <span className="text-sm text-neutral-800 dark:text-neutral-200">
                 <GlossaryText text={item.action} />
               </span>
-              {tasksAdded && waitingForSender ? (
+              {dueState === "waiting_for_sender" || (tasksAdded && waitingForSender) ? (
                 <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
                   Waiting for sender
+                </span>
+              ) : dueState === "needs_person" ? (
+                <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                  Due date needs a person
                 </span>
               ) : (
                 item.deadline && (
@@ -59,6 +63,12 @@ export function ActionChecklist({
                     }
                   >
                     {item.urgent ? "⚠ Urgent. " : ""}Due {item.deadline}
+                    {dueState === "corrected" && (
+                      <span className="font-normal text-blue-700 dark:text-blue-300">
+                        {" "}
+                        · Corrected by reviewer
+                      </span>
+                    )}
                   </span>
                 )
               )}

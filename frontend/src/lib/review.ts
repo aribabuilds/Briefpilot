@@ -183,3 +183,22 @@ export const ACTION_LABELS: Record<ReviewDecision["action"], string> = {
   asked_sender: "asked sender",
   undone: "undone",
 };
+
+// How "What to do" may show the deadline. A Flagged or Unverified deadline
+// with no decision is not shown as a due date at all: a date the system
+// doubts must not read as a commitment until a person has looked at it.
+export type DueDateState = "as_extracted" | "needs_person" | "corrected" | "waiting_for_sender";
+
+export function deadlineDueState(
+  extraction: LetterExtraction,
+  decisions: ReviewDecision[],
+): DueDateState {
+  const decision = currentDecisions(decisions).deadline;
+  if (decision?.action === "confirmed") return "as_extracted";
+  if (decision?.action === "corrected") return "corrected";
+  if (decision?.action === "asked_sender") return "waiting_for_sender";
+  const field = extraction.deadline;
+  if (!hasValue(field)) return "as_extracted";
+  const status = fieldStatus(field);
+  return status === "flagged" || status === "unverified" ? "needs_person" : "as_extracted";
+}

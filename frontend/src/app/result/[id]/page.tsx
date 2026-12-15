@@ -18,6 +18,7 @@ import { buildChecklist } from "@/lib/checklist";
 import { formatDocumentType } from "@/lib/documentType";
 import {
   currentDecisions,
+  deadlineDueState,
   reviewBarText,
   reviewedExtraction,
   reviewRows,
@@ -195,7 +196,7 @@ function DoneView({ job }: { job: Job }) {
   const summary = reviewSummary(rows);
   const current = currentDecisions(decisions);
   const reviewed = extraction ? reviewedExtraction(extraction, decisions) : null;
-  const deadlineCorrected = current.deadline?.action === "corrected";
+  const dueState = extraction ? deadlineDueState(extraction, decisions) : "as_extracted";
 
   // Each decision is saved by the backend, which copies the original value
   // and confidence from the extraction itself. The page shows the log the
@@ -251,11 +252,7 @@ function DoneView({ job }: { job: Job }) {
           waitingForSender={summary.escalated > 0}
           tasksAdded={tasksAdded}
           onAddTasks={() => setTasksAdded(true)}
-          deadlineNote={
-            deadlineCorrected
-              ? `Deadline updated by reviewer: ${current.deadline?.final_value}`
-              : null
-          }
+          dueState={dueState}
         />
       )}
       {result && (

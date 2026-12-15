@@ -42,11 +42,23 @@ const EXTRACTION = {
     source_span: span(0.5),
     validation_issues: [],
   },
-} as const;
+};
 
-type Field = keyof typeof EXTRACTION;
+type Extraction = typeof EXTRACTION;
+type Field = keyof Extraction;
 
-function makeJob(decisions: unknown[]) {
+// Same letter, but with a deadline traced to the scan and no validator issue.
+const TRACED_DEADLINE: Extraction = {
+  ...EXTRACTION,
+  deadline: {
+    value: "2026-12-10",
+    confidence: 0.95,
+    source_span: span(0.3),
+    validation_issues: [],
+  },
+};
+
+function makeJob(decisions: unknown[], extraction: Extraction = EXTRACTION) {
   return {
     id: JOB_ID,
     status: "done",
@@ -62,13 +74,13 @@ function makeJob(decisions: unknown[]) {
       text: "Finanzamt Musterstadt",
       doc_type: "finanzamt",
       doc_type_confidence: 0.98,
-      extraction: EXTRACTION,
+      extraction,
       explanation: null,
     },
   };
 }
 
-async function mockBackend(page: Page) {
+async function mockBackend(page: Page, extraction: Extraction = EXTRACTION) {
   const decisions: Record<string, unknown>[] = [];
   const posted: Record<string, unknown>[] = [];
 
@@ -83,7 +95,7 @@ async function mockBackend(page: Page) {
       field: Field;
     };
     posted.push(body);
-    const original = EXTRACTION[body.field];
+    const original = extraction[body.field];
     const originalValue = original.value;
     decisions.push({
       id: `d${decisions.length + 1}`,
@@ -106,18 +118,21 @@ async function mockBackend(page: Page) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(makeJob(decisions)),
+      body: JSON.stringify(makeJob(decisions, extraction)),
     });
   });
   await page.route(`**/api/v1/jobs/${JOB_ID}`, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(makeJob(decisions)),
+      body: JSON.stringify(makeJob(decisions, extraction)),
     }),
   );
   return { posted };
 }
+
+// The single checklist item in "What to do", and the due-date line inside it.
+const task = (page: Page) => page.getByRole("listitem").filter({ hasText: "Pay the late filing" });
 
 test("tasks stay locked until every uncertain value has a decision", async ({ page }) => {
   await mockBackend(page);
@@ -133,6 +148,43 @@ test("tasks stay locked until every uncertain value has a decision", async ({ pa
   await expect(page.locator('[data-field="sender"] [data-status]')).toHaveText("Traced");
   await expect(page.locator('[data-field="amount"] [data-status]')).toHaveText("Unverified");
   await expect(page.locator('[data-field="deadline"] [data-status]')).toHaveText("Flagged");
+
+  // A flagged deadline with no decision is never shown as a due date.
+  await expect(task(page)).toContainText("Due date needs a person");
+  await expect(task(page)).not.toContainText("Urgent");
+  await expect(task(page)).not.toContainText("2026-12-10");
+});
+
+test("the due date follows the reviewer's decision on the deadline", async ({ page }) => {
+  await mockBackend(page);
+  await page.goto(`/result/${JOB_ID}`);
+  const panel = page.getByRole("complementary", { name: "Review this value" });
+  await page.locator('[data-field="deadline"]').click();
+
+  // Asked the sender: waiting, before tasks are even added.
+  await panel.getByRole("button", { name: "Can't tell, ask the sender" }).click();
+  await panel.getByLabel("What do you need the sender to confirm?").fill("Please confirm.");
+  await panel.getByRole("button", { name: "Save and ask the sender" }).click();
+  await expect(task(page)).toContainText("Waiting for sender");
+  await expect(task(page)).not.toContainText("2026-12-10");
+
+  // Undone: back to needing a person.
+  await panel.getByRole("button", { name: "Undo this decision" }).click();
+  await expect(task(page)).toContainText("Due date needs a person");
+
+  // Confirmed: the extracted date shows as normal.
+  await panel.getByRole("button", { name: "Matches the scan" }).click();
+  await expect(task(page)).toContainText("Due 2026-12-10");
+  await expect(task(page)).not.toContainText("needs a person");
+  await expect(task(page)).not.toContainText("Corrected by reviewer");
+});
+
+test("a traced deadline shows its due date without review", async ({ page }) => {
+  await mockBackend(page, TRACED_DEADLINE);
+  await page.goto(`/result/${JOB_ID}`);
+  await expect(page.locator('[data-field="deadline"] [data-status]')).toHaveText("Traced");
+  await expect(task(page)).toContainText("Due 2026-12-10");
+  await expect(task(page)).not.toContainText("needs a person");
 });
 
 test("a reviewer confirms, corrects and escalates, and every decision is logged", async ({
@@ -175,7 +227,7 @@ test("a reviewer confirms, corrects and escalates, and every decision is logged"
   await panel.getByRole("button", { name: "Save and ask the sender" }).click();
 
   await expect(bar).toHaveText("4 values found. 2 traced to the scan. Review complete.");
-  await expect(page.getByText("Deadline updated by reviewer: 2027-01-10")).toBeVisible();
+  await expect(task(page)).toContainText("Due 2027-01-10 · Corrected by reviewer");
 
   const addTasks = page.getByRole("button", { name: "Add to my tasks" });
   await expect(addTasks).toBeEnabled();
