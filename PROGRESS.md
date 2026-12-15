@@ -89,6 +89,16 @@ half of Sprint 1, not slippage.
 
 ---
 
+## Post-M30: reviewer demo (branch `feature/reviewer-demo`)
+
+| Part | Status | What shipped |
+|------|--------|--------------|
+| A: fictional letter | **in progress** | `scripts/make_mock_letter.py` renders `docs/demo/mock-letter-finanzamt.pdf` (fictional Finanzamt letter: amount only in words, deadline before the letter date). The real pipeline run is still to do: the first attempt failed on a rotated API key before any model call |
+| B: review mode UI | done | Status chips (Traced, Check, Unverified, Flagged) derived from existing confidence, spans and validation issues; review panel with confirm, correct, ask the sender, undo; review bar; review log; tasks gated until every uncertain value has a decision. Scan on the left, review in a sticky right column, checked at 1920x1080 and 110% zoom |
+| C: review log backend | done | `POST /api/v1/jobs/{id}/review`; append-only `review_decisions` on the job; originals copied server-side; atomic `JobRepository.modify`; removed by delete and the 24h purge (ADR-0012) |
+| D: tests and docs | done | 50 new backend tests (`test_review_api.py`, `test_review_rules.py`), backend total 298; new Playwright spec `e2e/review.spec.ts` (2 tests), frontend e2e total 8; ADR-0012 |
+| E: recording | todo | Polish (no dev badge, no dashes in result-page text, optional demo label), one real upload, screenshots, `RECORDING.md` |
+
 ## Zero-cost adaptations (CLAUDE.md §3 overrides the execution plan)
 
 The execution plan assumes a funded project. `CLAUDE.md` §3 is a **hard rule** and wins where they conflict:

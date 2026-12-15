@@ -17,7 +17,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 ReviewField = Literal[
     "sender",
@@ -41,7 +41,13 @@ class ReviewAction(StrEnum):
 class ReviewRequest(BaseModel):
     """Body of POST /jobs/{id}/review. Which of final_value / note / undoes
     are required depends on the action; JobService checks that, so the
-    error messages can be specific."""
+    error messages can be specific.
+
+    Unknown keys are rejected, not ignored: a client that sends its own
+    original_value or original_confidence gets a 422, so it can never
+    believe it set them."""
+
+    model_config = ConfigDict(extra="forbid")
 
     field: ReviewField
     action: ReviewAction

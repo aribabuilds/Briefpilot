@@ -21,6 +21,7 @@ constrain later milestones do.
 | [0009](0009-retention-in-process-asyncio-sweep.md) | Retention enforced by an in-process asyncio sweep, not an external scheduler | Accepted | M22 |
 | [0010](0010-hardening-in-process-no-external-infra.md) | Hardening stays in-process; LLM prompts get defense-in-depth, not a gateway | Accepted | M24 |
 | [0011](0011-anthropic-claude-as-opt-in-paid-provider.md) | Anthropic Claude as an opt-in, paid `AIService` provider | Accepted | post-M30 |
+| [0012](0012-reviewer-decisions-and-review-log.md) | Reviewer decisions and the review log: uncertain values need a person before anything becomes a task | Accepted | post-M30 |
 
 ## Format
 

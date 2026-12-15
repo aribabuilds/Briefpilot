@@ -29,6 +29,10 @@ for how it fits together, and [docs/adr/](docs/adr/) for why each non-obvious de
   (`advice_linter.py`) that the model's actual output never slips into legal advice
 - **Click-to-highlight**: tap any extracted field, see its exact bounding box drawn on your original
   scan
+- **Review mode for uncertain values**: each field shows whether it is traced to the scan,
+  unverified or flagged. A reviewer confirms, corrects or asks the sender about each uncertain
+  value, every decision goes into a review log (originals recorded server-side, deleted with the
+  document), and nothing becomes a task until every uncertain value has a decision (ADR-0012)
 - **One-click delete + 24h auto-purge**, verified — the delete button re-checks the job is actually
   gone before claiming success, not just that the request didn't error
 - **An eval harness** (`eval/`) scoring extraction against 5 outcomes (correct / correct-null /
